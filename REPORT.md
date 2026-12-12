@@ -1,6 +1,6 @@
 # Отчёт WuradOS Store 1.0.0
 
-Дата сборки 12 декабря 2026 года. Магазин собран для Android 10 и новее (`minSdk 29`, `targetSdk 35`). Пакет `os.wurad.store`. SHA-256 APK `e36d4cf184ab001dbceb459ae0f5c02b8c74736a6a9d95e189b36a473d172718`. Готовый APK находится в [dist/WuradOS-Store.apk](dist/WuradOS-Store.apk).
+Дата сборки 12 декабря 2026 года. Магазин собран для Android 10 и новее (`minSdk 29`, `targetSdk 35`). Пакет `os.wurad.store`. SHA-256 APK `75aad327186dc8c388be5f996991cfe58a551f395fa638780cbd869eb6147c9d`. Локальный файл находится в `dist/WuradOS-Store.apk`. [Скачать опубликованный APK](https://github.com/wurados/wurados-store/releases/download/v1.0.0/WuradOS-Store.apk)
 
 ## Что подготовлено
 
@@ -16,7 +16,7 @@
 | Инструмент | Результат |
 | --- | --- |
 | Git | Доступен, 2.41.0.windows.1 |
-| GitHub CLI | Подготовлен локально, 2.83.2. Авторизация ожидается |
+| GitHub CLI | 2.83.2, авторизован аккаунт `wurados` |
 | JDK | Доступен Corretto 17.0.21.1 |
 | Gradle | Подготовлен локально 8.11.1. Проверены официальные SHA-256 архива и wrapper JAR |
 | Android SDK | Platform 35, Build Tools 35.0.0 и Platform Tools с ADB |
@@ -35,14 +35,20 @@ Gradle, GitHub CLI, SDK окружение и ключи сборки разме
 | Сборка Smoke | Успешны обе версии. Совпадают пакет и SHA-256 сертификата, код версии увеличился |
 | Проверка трёх APK | apksigner подтвердил подписи v2 для API 29+, zipalign подтвердил выравнивание |
 | Цепочка APK → метаданные → каталог | Локально проверена на подписанных файлах. Оба выпуска Smoke добавились с сохранением истории, повторный импорт безопасен, подмена APK отклонена. Магазин добавлен в проверочный каталог |
-| GitHub Actions | Три workflow прошли actionlint |
+| GitHub Actions | Три workflow прошли actionlint. Сборки релизов и проверка каталога успешно выполнены в GitHub Actions |
 | ADB | Список подключённых устройств пуст |
 
-Проверочная запись использовала локальные файлы и фиктивного GitHub-владельца. В готовом каталоге `apps` пуст до первого реального релиза. Отчёты Gradle находятся в `app/build/reports`.
+Отчёты Gradle находятся в `app/build/reports`.
+
+## Публикация под аккаунтом wurados
+
+- [WuradOS Store 1.0.0](https://github.com/wurados/wurados-store/releases/tag/v1.0.0) ([сборка](https://github.com/wurados/wurados-store/actions/runs/48983121557)). В APK задан официальный каталог `wurados/wurados-catalog`.
+- [WuradOS Smoke 1.0.0](https://github.com/wurados/wurados-smoke/releases/tag/v1.0.0) ([сборка](https://github.com/wurados/wurados-smoke/actions/runs/48983132825)) и [WuradOS Smoke 1.1.0](https://github.com/wurados/wurados-smoke/releases/tag/v1.1.0) ([сборка](https://github.com/wurados/wurados-smoke/actions/runs/48983143710)).
+- [Рабочий каталог](https://github.com/wurados/wurados-catalog/blob/main/catalog.json) содержит магазин, обе версии Smoke и их иконки. Три скачанных APK проверены по размеру, SHA-256, пакету, коду версии, выравниванию и сертификату. Локальные файлы в `dist` совпадают с опубликованными. Публичный raw-каталог, обе иконки и прямые ссылки на APK проверены без авторизации. REST API проверен с авторизацией. Неавторизованный запрос с ПК получил HTTP 403, для которого предусмотрено чтение raw-копии.
+- Первый запуск workflow остановился из-за отсутствия `sdkmanager`. В workflow добавлена настройка Android SDK, сборки запущены повторно с существующих тегов. Значения подписи хранятся в GitHub Actions Secrets и передаются шагу сборки.
 
 ## Что остаётся проверить
 
-1. **GitHub.** В CLI нет авторизованного аккаунта. Регистрация, вход, создание удалённых репозиториев и первый прогон Actions выполняются в порядке из [GITHUB_SETUP.md](GITHUB_SETUP.md). После выпуска обновление каталога вносится отдельным commit, что позволяет обойтись без токена для записи между репозиториями.
-2. **Redmi Note 8 Pro.** На ПК отсутствовало подключённое устройство. Полный сценарий с GitHub Releases, подтверждением системной установки, сохранением счётчика, уведомлениями и поведением MIUI описан в [PUBLISHING_GUIDE.md](PUBLISHING_GUIDE.md). Потребление памяти и батареи на Redmi предстоит замерить на устройстве.
-3. **Системные условия.** Android запрашивает подтверждение для каждого APK. Плановая проверка приблизительная. Опция Wi-Fi опирается на правило DownloadManager для нетарифицируемой сети. [Загрузка Android](https://developer.android.com/reference/android/app/DownloadManager.Request#setAllowedNetworkTypes(int)) · [Периодические задания Android](https://developer.android.com/reference/androidx/work/PeriodicWorkRequest)
-4. **Формат приложения.** Текущая публикация поддерживает единый APK с одним неизменным сертификатом. Обычная установка поверх сохраняет данные при совместимом сертификате. Android блокирует понижение версии, поэтому старый архив можно сохранить отдельно. [Обновления Android](https://developer.android.com/google/play/app-updates)
+1. **Redmi Note 8 Pro.** На ПК отсутствовало подключённое устройство. Полный сценарий с GitHub Releases, подтверждением системной установки, сохранением счётчика, уведомлениями и поведением MIUI описан в [PUBLISHING_GUIDE.md](PUBLISHING_GUIDE.md). Потребление памяти и батареи на Redmi предстоит замерить на устройстве.
+2. **Системные условия.** Android запрашивает подтверждение для каждого APK. Плановая проверка приблизительная. Опция Wi-Fi опирается на правило DownloadManager для нетарифицируемой сети. [Загрузка Android](https://developer.android.com/reference/android/app/DownloadManager.Request#setAllowedNetworkTypes(int)) · [Периодические задания Android](https://developer.android.com/reference/androidx/work/PeriodicWorkRequest)
+3. **Формат приложения.** Текущая публикация поддерживает единый APK с одним неизменным сертификатом. Обычная установка поверх сохраняет данные при совместимом сертификате. Android блокирует понижение версии, поэтому старый архив можно сохранить отдельно. [Обновления Android](https://developer.android.com/google/play/app-updates)
