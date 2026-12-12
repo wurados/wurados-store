@@ -1,0 +1,64 @@
+name: Signed Android release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      APK_BASENAME: ${{ vars.APK_BASENAME }}
+      CATALOG_OWNER: ${{ vars.CATALOG_OWNER }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Install Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build signed APK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_B64:?Missing signing key}" "${ANDROID_KEY_ALIAS:?Missing key alias}"
+          : "${ANDROID_STORE_PASSWORD:?Missing store password}" "${ANDROID_KEY_PASSWORD:?Missing key password}"
+          export ANDROID_KEYSTORE="$RUNNER_TEMP/release.p12"
+          trap 'rm -f -- "$ANDROID_KEYSTORE"' EXIT
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$ANDROID_KEYSTORE"
+          unset KEYSTORE_B64
+          gradle :app:testReleaseUnitTest :app:assembleRelease "-PcatalogOwner=$CATALOG_OWNER"
+      - name: Verify signature and generate catalog metadata
+        run: |
+          set -euo pipefail
+          python3 tools/release-metadata.py app/build/outputs/apk/release/app-release.apk published
+      - name: Publish APK and catalog metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apk=(published/*.apk)
+          test "${#apk[@]}" -eq 1
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" "${apk[0]}" published/release-metadata.json \
+            --verify-tag --title "$GITHUB_REF_NAME" --notes-file published/notes.md "${flags[@]}"
+
