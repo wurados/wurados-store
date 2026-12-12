@@ -21,11 +21,7 @@ jobs:
       contents: write
     env:
       RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       APK_BASENAME: ${{ vars.APK_BASENAME }}
-      CATALOG_OWNER: ${{ vars.CATALOG_OWNER }}
     steps:
       - name: Validate release tag
         run: |
@@ -46,6 +42,10 @@ jobs:
           packages: 'platforms;android-35 build-tools;35.0.0'
       - name: Build signed APK
         env:
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          CATALOG_OWNER: ${{ vars.CATALOG_OWNER }}
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
         run: |
           set -euo pipefail
